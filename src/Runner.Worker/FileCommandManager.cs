@@ -133,7 +133,8 @@ namespace GitHub.Runner.Worker
 
         public void ProcessCommand(IExecutionContext context, string filePath, ContainerInfo container)
         {
-            if (File.Exists(filePath))
+            var fileInfo = new FileInfo(filePath);
+            if (fileInfo.Exists && fileInfo.Length > 0)
             {
                 var lines = File.ReadAllLines(filePath, Encoding.UTF8);
                 foreach (var line in lines)
@@ -363,6 +364,18 @@ namespace GitHub.Runner.Worker
 
         public IEnumerator<KeyValuePair<string, string>> GetEnumerator()
         {
+            var fileInfo = new FileInfo(_filePath);
+            if (!fileInfo.Exists)
+            {
+                _context.Debug($"File does not exist '{_filePath}'");
+                yield break;
+            }
+
+            if (fileInfo.Length == 0)
+            {
+                yield break;
+            }
+
             var text = string.Empty;
             try
             {

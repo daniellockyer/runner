@@ -1324,15 +1324,32 @@ namespace GitHub.Runner.Worker
             // Makes directory for event_path data
             var tempDirectory = HostContext.GetDirectory(WellKnownDirectory.Temp);
             var workflowDirectory = Path.Combine(tempDirectory, "_github_workflow");
+            var workflowFile = Path.Combine(workflowDirectory, "event.json");
+
+            if (string.Equals(Global.WebhookPayloadPath, workflowFile, StringComparison.Ordinal))
+            {
+                var existing = new FileInfo(workflowFile);
+                if (existing.Exists &&
+                    existing.Length == Global.WebhookPayloadLength &&
+                    existing.LastWriteTimeUtc == Global.WebhookPayloadLastWriteTimeUtc)
+                {
+                    SetGitHubContext("event_path", workflowFile);
+                    return;
+                }
+            }
+
             Directory.CreateDirectory(workflowDirectory);
             var gitHubEvent = GetGitHubContext("event");
 
             // adds the GitHub event path/file if the event exists
             if (gitHubEvent != null)
             {
-                var workflowFile = Path.Combine(workflowDirectory, "event.json");
                 Trace.Info($"Write event payload to {workflowFile}");
                 File.WriteAllText(workflowFile, gitHubEvent, new UTF8Encoding(false));
+                var written = new FileInfo(workflowFile);
+                Global.WebhookPayloadPath = workflowFile;
+                Global.WebhookPayloadLength = written.Length;
+                Global.WebhookPayloadLastWriteTimeUtc = written.LastWriteTimeUtc;
                 SetGitHubContext("event_path", workflowFile);
             }
         }

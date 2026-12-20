@@ -22,6 +22,14 @@ namespace GitHub.Runner.Worker.Handlers
 
     public sealed class ScriptHandler : Handler, IScriptHandler
     {
+        private bool _hasCachedShell;
+        private string _cachedShellInput;
+        private string _cachedPrependPath;
+        private bool _cachedValidateOnHost;
+        private string _cachedCommandPath;
+        private string _cachedShellCommand;
+        private string _cachedArgFormat;
+
         public ScriptActionExecutionData Data { get; set; }
 
         protected override void PrintActionDetails(ActionRunStage stage)
@@ -116,6 +124,17 @@ namespace GitHub.Runner.Worker.Handlers
                 }
             }
 
+            if (IsActionStep)
+            {
+                _hasCachedShell = true;
+                _cachedShellInput = shell;
+                _cachedPrependPath = prependPath;
+                _cachedValidateOnHost = validateShellOnHost;
+                _cachedCommandPath = shellCommandPath;
+                _cachedShellCommand = shellCommand;
+                _cachedArgFormat = argFormat;
+            }
+
             if (!string.IsNullOrEmpty(shellCommandPath))
             {
                 ExecutionContext.Output($"shell: {shellCommandPath} {argFormat}");
@@ -183,8 +202,20 @@ namespace GitHub.Runner.Worker.Handlers
 
             string prependPath = string.Join(Path.PathSeparator.ToString(), ExecutionContext.Global.PrependPath.Reverse<string>());
             string commandPath, argFormat, shellCommand;
+            // Reuse shell resolution from PrintActionDetails when inputs and PATH haven't changed.
+            if (IsActionStep &&
+                _hasCachedShell &&
+                !isContainerStepHost == _cachedValidateOnHost &&
+                string.Equals(shell, _cachedShellInput, StringComparison.Ordinal) &&
+                string.Equals(prependPath, _cachedPrependPath, StringComparison.Ordinal) &&
+                !string.IsNullOrEmpty(_cachedCommandPath))
+            {
+                commandPath = _cachedCommandPath;
+                shellCommand = _cachedShellCommand;
+                argFormat = _cachedArgFormat;
+            }
             // Set up default command and arguments
-            if (string.IsNullOrEmpty(shell))
+            else if (string.IsNullOrEmpty(shell))
             {
 #if OS_WINDOWS
                 shellCommand = "pwsh";

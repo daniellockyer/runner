@@ -40,5 +40,9 @@ namespace GitHub.Runner.Worker
         // Job-scoped aggregate of artifact subjects declared via $GITHUB_ARTIFACTS.
         // Keyed by canonical subject name (OCI ref without digest, or file basename).
         public IDictionary<string, ArtifactSubject> ArtifactSubjects { get; set; }
+
+        internal string WebhookPayloadPath { get; set; }
+        internal long WebhookPayloadLength { get; set; }
+        internal DateTime WebhookPayloadLastWriteTimeUtc { get; set; }
     }
 }
